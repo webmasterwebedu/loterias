@@ -9,38 +9,45 @@ try {
     $total_concursos = count($todos_resultados);
     $ultimo_concurso = ($total_concursos > 0) ? $todos_resultados[0]['concurso'] : "Nenhum";
 } catch (PDOException $e) {
-    die("Erro: " . $e->getMessage());
+    error_log("Erro em conferir_mega.php: " . $e->getMessage());
+    die("Erro ao carregar os resultados.");
 }
 
 $mensagem = "";
-if ($_SERVER['REQUEST_METHOD'] == 'POST' && !empty($_POST['meu_jogo'])) {
-    $meu_jogo = explode(',', $_POST['meu_jogo']);
-    $premios = [4 => 0, 5 => 0, 6 => 0]; // Quadra, Quina e Sena
-    $historico_ganhos = "";
-    $count_ganhos = 0;
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['meu_jogo'])) {
+    $meu_jogo = validarDezenas((string)$_POST['meu_jogo'], 1, 60, 6);
+    if ($meu_jogo === null) {
+        $mensagem = "<div class='result-box' style='border-color:#e74c3c; color:#e74c3c;'>Informe exatamente 6 dezenas únicas entre 01 e 60.</div>";
+    } else {
+        $premios = [4 => 0, 5 => 0, 6 => 0]; // Quadra, Quina e Sena
+        $historico_ganhos = "";
+        $count_ganhos = 0;
 
-    foreach ($todos_resultados as $res) {
-        $dezenas_sorteadas = explode(',', $res['dezenas']);
-        $acertos = count(array_intersect($meu_jogo, $dezenas_sorteadas));
+        foreach ($todos_resultados as $res) {
+            $dezenas_sorteadas = array_map(static function ($d) {
+                return str_pad((string)(int)$d, 2, '0', STR_PAD_LEFT);
+            }, explode(',', $res['dezenas']));
+            $acertos = count(array_intersect($meu_jogo, $dezenas_sorteadas));
 
-        if ($acertos >= 4) {
-            $premios[$acertos]++;
-            if ($count_ganhos < 5) {
-                $historico_ganhos .= "Conc. {$res['concurso']} ({$acertos} pts) | ";
-                $count_ganhos++;
+            if ($acertos >= 4) {
+                $premios[$acertos]++;
+                if ($count_ganhos < 5) {
+                    $historico_ganhos .= "Conc. " . e($res['concurso']) . " ({$acertos} pts) | ";
+                    $count_ganhos++;
+                }
             }
         }
-    }
 
-    $mensagem = "<div class='result-box' style='border-color: #f1c40f;'>
-                    <h3 style='margin:0 0 10px 0; color:#f39c12;'>Simulação Mega-Sena:</h3>
-                    <ul style='list-style:none; padding:0; margin:0;'>
-                        <li>🌟 <strong>6 ACERTOS (SENA):</strong> {$premios[6]} vezes</li>
-                        <li>💰 <strong>5 ACERTOS (QUINA):</strong> {$premios[5]} vezes</li>
-                        <li>✅ <strong>4 ACERTOS (QUADRA):</strong> {$premios[4]} vezes</li>
-                    </ul>
-                    <p style='font-size:11px; margin-top:10px; color:#666;'><strong>Últimos ganhos:</strong> $historico_ganhos</p>
-                 </div>";
+        $mensagem = "<div class='result-box' style='border-color: #f1c40f;'>
+                        <h3 style='margin:0 0 10px 0; color:#f39c12;'>Simulação Mega-Sena:</h3>
+                        <ul style='list-style:none; padding:0; margin:0;'>
+                            <li>🌟 <strong>6 ACERTOS (SENA):</strong> {$premios[6]} vezes</li>
+                            <li>💰 <strong>5 ACERTOS (QUINA):</strong> {$premios[5]} vezes</li>
+                            <li>✅ <strong>4 ACERTOS (QUADRA):</strong> {$premios[4]} vezes</li>
+                        </ul>
+                        <p style='font-size:11px; margin-top:10px; color:#666;'><strong>Últimos ganhos:</strong> $historico_ganhos</p>
+                     </div>";
+    }
 }
 ?>
 

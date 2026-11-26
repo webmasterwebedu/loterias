@@ -1,39 +1,27 @@
 <?php
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
+require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/import_service.php';
+
+if (!verificarAutorizacaoAdmin()) {
+    http_response_code(403);
+    die('Acesso negado.');
+}
 
 echo "<pre>";
 echo "=== DIAGNÓSTICO ===\n\n";
+echo "PHP OK - Versão: " . e(phpversion()) . "\n";
+echo "cURL: " . (function_exists('curl_init') ? "OK" : "INDISPONÍVEL") . "\n\n";
 
-// Teste PHP
-echo "PHP OK - Versão: " . phpversion() . "\n\n";
-
-// Teste DNS do domínio
-$dominio = 'seusite.com.br';
-$ip = gethostbyname($dominio);
-
-if ($ip === $dominio) {
-    echo "DNS ERRO: domínio NÃO resolve\n";
-} else {
-    echo "DNS OK: $dominio -> $ip\n";
-}
-
-echo "\n";
-
-// Teste MySQL
 try {
-    $pdo = new PDO(
-        "mysql:host=localhost;dbname=",
-        "",
-        "",
-        [
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_TIMEOUT => 5
-        ]
-    );
-    echo "MySQL OK - Conectado com sucesso\n";
-} catch (PDOException $e) {
-    echo "MySQL ERRO: " . $e->getMessage() . "\n";
+    foreach (getLoteriasConfig() as $cfg) {
+        $tabela = $cfg['tabela'];
+        $total = (int)$pdo->query("SELECT COUNT(*) FROM `$tabela`")->fetchColumn();
+        $ultimo = (int)$pdo->query("SELECT COALESCE(MAX(concurso), 0) FROM `$tabela`")->fetchColumn();
+        echo e($cfg['nome']) . ": $total registros (último concurso: $ultimo)\n";
+    }
+} catch (Throwable $e) {
+    error_log('Erro no diagnóstico: ' . $e->getMessage());
+    echo "MySQL ERRO: falha ao consultar tabelas.\n";
 }
 
 echo "\n=== FIM ===";

@@ -1,0 +1,21 @@
+# Bloquear listagem de diretórios
+Options -Indexes
+
+# Proteger arquivos sensíveis e internos
+<FilesMatch "^(config\.php|import_service\.php|\.env|\.git.*|.*\.log|.*\.md|.*\.py)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Cabeçalhos de segurança adicionais
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set X-XSS-Protection "1; mode=block"
+</IfModule>

@@ -2,52 +2,57 @@
 // 1. Conexão e lógica de banco
 include 'config.php';
 try {
-    $pdo = new PDO("mysql:host=$host;dbname=$db;charset=utf8", $user, $pass);
-    
     // Pegamos todos os resultados de uma vez para a simulação
     $stmt = $pdo->query("SELECT concurso, dezenas FROM resultados_lotofacil ORDER BY concurso DESC");
-    $todos_resultados = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $todos_resultados = $stmt->fetchAll();
     
     $total_concursos = count($todos_resultados);
     
-    // Definimos o último concurso com segurança para não dar o erro do seu chefe
+    // Definimos o último concurso com segurança
     $ultimo_concurso_num = ($total_concursos > 0) ? $todos_resultados[0]['concurso'] : "Nenhum sorteio no banco";
 
 } catch (PDOException $e) {
-    die("Erro de conexão: " . $e->getMessage());
+    error_log("Erro em conferir.php: " . $e->getMessage());
+    die("Erro ao carregar os resultados.");
 }
 
 $mensagem = "";
-if ($_SERVER['REQUEST_METHOD'] == 'POST' && !empty($_POST['meu_jogo'])) {
-    $meu_jogo = explode(',', $_POST['meu_jogo']);
-    $premios = [11 => 0, 12 => 0, 13 => 0, 14 => 0, 15 => 0];
-    $historico_ganhos = "";
-    $count_ganhos = 0;
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['meu_jogo'])) {
+    $meu_jogo = validarDezenas((string)$_POST['meu_jogo'], 1, 25, 15);
+    if ($meu_jogo === null) {
+        $mensagem = "<div class='result-box' style='border-color:#d93025; color:#d93025;'>Informe exatamente 15 dezenas únicas entre 01 e 25.</div>";
+    } else {
+        $premios = [11 => 0, 12 => 0, 13 => 0, 14 => 0, 15 => 0];
+        $historico_ganhos = "";
+        $count_ganhos = 0;
 
-    foreach ($todos_resultados as $res) {
-        $dezenas_sorteadas = explode(',', $res['dezenas']);
-        $acertos = count(array_intersect($meu_jogo, $dezenas_sorteadas));
+        foreach ($todos_resultados as $res) {
+            $dezenas_sorteadas = array_map(static function ($d) {
+                return str_pad((string)(int)$d, 2, '0', STR_PAD_LEFT);
+            }, explode(',', $res['dezenas']));
+            $acertos = count(array_intersect($meu_jogo, $dezenas_sorteadas));
 
-        if ($acertos >= 11) {
-            $premios[$acertos]++;
-            if ($count_ganhos < 5) {
-                $historico_ganhos .= "Conc. {$res['concurso']} ({$acertos} pts) | ";
-                $count_ganhos++;
+            if ($acertos >= 11) {
+                $premios[$acertos]++;
+                if ($count_ganhos < 5) {
+                    $historico_ganhos .= "Conc. " . e($res['concurso']) . " ({$acertos} pts) | ";
+                    $count_ganhos++;
+                }
             }
         }
-    }
 
-    $mensagem = "<div class='result-box'>
-                    <h3 style='margin:0 0 10px 0'>Simulação em $total_concursos concursos:</h3>
-                    <ul style='list-style:none; padding:0; margin:0;'>
-                        <li>🏆 15 Pontos: <strong>{$premios[15]}</strong></li>
-                        <li>💰 14 Pontos: <strong>{$premios[14]}</strong></li>
-                        <li>✅ 13 Pontos: <strong>{$premios[13]}</strong></li>
-                        <li>✅ 12 Pontos: <strong>{$premios[12]}</strong></li>
-                        <li>✅ 11 Pontos: <strong>{$premios[11]}</strong></li>
-                    </ul>
-                    <p style='font-size:11px; margin-top:10px; color:#666;'><strong>Últimos acertos:</strong> $historico_ganhos</p>
-                 </div>";
+        $mensagem = "<div class='result-box'>
+                        <h3 style='margin:0 0 10px 0'>Simulação em $total_concursos concursos:</h3>
+                        <ul style='list-style:none; padding:0; margin:0;'>
+                            <li>🏆 15 Pontos: <strong>{$premios[15]}</strong></li>
+                            <li>💰 14 Pontos: <strong>{$premios[14]}</strong></li>
+                            <li>✅ 13 Pontos: <strong>{$premios[13]}</strong></li>
+                            <li>✅ 12 Pontos: <strong>{$premios[12]}</strong></li>
+                            <li>✅ 11 Pontos: <strong>{$premios[11]}</strong></li>
+                        </ul>
+                        <p style='font-size:11px; margin-top:10px; color:#666;'><strong>Últimos acertos:</strong> $historico_ganhos</p>
+                     </div>";
+    }
 }
 ?>
 

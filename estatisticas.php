@@ -15,7 +15,10 @@ try {
     foreach ($todos_resultados as $res) {
         $dezenas = explode(',', $res['dezenas']);
         foreach ($dezenas as $num) {
-            $frequencia[(int)$num]++;
+            $n = (int)$num;
+            if ($n >= 1 && $n <= 25) {
+                $frequencia[$n]++;
+            }
         }
     }
 
@@ -28,7 +31,8 @@ try {
     }
 
 } catch (PDOException $e) {
-    die("Erro: " . $e->getMessage());
+    error_log("Erro em estatisticas.php: " . $e->getMessage());
+    die("Erro ao carregar estatísticas.");
 }
 ?>
 

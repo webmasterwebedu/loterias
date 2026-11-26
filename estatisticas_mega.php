@@ -50,7 +50,8 @@ try {
     }
 
 } catch (PDOException $e) {
-    die("Erro: " . $e->getMessage());
+    error_log("Erro em estatisticas_mega.php: " . $e->getMessage());
+    die("Erro ao carregar estatísticas.");
 }
 ?>
 

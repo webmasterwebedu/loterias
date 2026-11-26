@@ -25,7 +25,8 @@ try {
     $top_dezenas = array_slice($frequencia, 0, 3, true);
 
 } catch (PDOException $e) {
-    die("Erro: " . $e->getMessage());
+    error_log("Erro em estatisticas_quina.php: " . $e->getMessage());
+    die("Erro ao carregar estatísticas.");
 }
 ?>
 
@@ -94,7 +95,7 @@ try {
             ksort($frequencia);
             foreach ($frequencia as $num => $qtd) {
                 // Cálculo de cor: quanto mais perto do máximo, mais roxo escuro
-                $opacidade = ($qtd / $max_freq);
+                $opacidade = ($max_freq > 0) ? ($qtd / $max_freq) : 0;
                 // Escala de Roxo: de um lilás claro para um roxo forte
                 $bg = "rgba(142, 68, 173, $opacidade)";
                 $cor_texto = ($opacidade > 0.5) ? "white" : "#333";

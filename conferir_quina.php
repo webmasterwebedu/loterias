@@ -1,25 +1,37 @@
 <?php
 include 'config.php';
 
-$stmt = $pdo->query("SELECT concurso, dezenas FROM resultados_quina ORDER BY concurso DESC");
-$todos = $stmt->fetchAll(PDO::FETCH_ASSOC);
-$total = count($todos);
-$ultimo = ($total > 0) ? $todos[0]['concurso'] : "Nenhum";
+try {
+    $stmt = $pdo->query("SELECT concurso, dezenas FROM resultados_quina ORDER BY concurso DESC");
+    $todos = $stmt->fetchAll();
+    $total = count($todos);
+    $ultimo = ($total > 0) ? $todos[0]['concurso'] : "Nenhum";
+} catch (PDOException $e) {
+    error_log("Erro em conferir_quina.php: " . $e->getMessage());
+    die("Erro ao carregar os resultados.");
+}
 
 $mensagem = "";
-if ($_SERVER['REQUEST_METHOD'] == 'POST' && !empty($_POST['meu_jogo'])) {
-    $meu_jogo = explode(',', $_POST['meu_jogo']);
-    $premios = [3 => 0, 4 => 0, 5 => 0];
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['meu_jogo'])) {
+    $meu_jogo = validarDezenas((string)$_POST['meu_jogo'], 1, 80, 5);
+    if ($meu_jogo === null) {
+        $mensagem = "<div style='border:2px solid #e74c3c; padding:15px; border-radius:10px; background:#fdecea; color:#c0392b;'>Informe exatamente 5 dezenas únicas entre 01 e 80.</div>";
+    } else {
+        $premios = [3 => 0, 4 => 0, 5 => 0];
 
-    foreach ($todos as $res) {
-        $acertos = count(array_intersect($meu_jogo, explode(',', $res['dezenas'])));
-        if ($acertos >= 3) $premios[$acertos]++;
+        foreach ($todos as $res) {
+            $dezenas_sorteadas = array_map(static function ($d) {
+                return str_pad((string)(int)$d, 2, '0', STR_PAD_LEFT);
+            }, explode(',', $res['dezenas']));
+            $acertos = count(array_intersect($meu_jogo, $dezenas_sorteadas));
+            if ($acertos >= 3) $premios[$acertos]++;
+        }
+
+        $mensagem = "<div style='border:2px solid #8e44ad; padding:15px; border-radius:10px; background:#f5eef8;'>
+                        <h3 style='margin:0; color:#8e44ad;'>Simulação Quina:</h3>
+                        <p>🏆 5 ACERTOS: {$premios[5]} <br /><br /> 💰 4 ACERTOS: {$premios[4]} <br /><br /> ✅ 3 ACERTOS: {$premios[3]}</p>
+                     </div>";
     }
-
-    $mensagem = "<div style='border:2px solid #8e44ad; padding:15px; border-radius:10px; background:#f5eef8;'>
-                    <h3 style='margin:0; color:#8e44ad;'>Simulação Quina:</h3>
-                    <p>🏆 5 ACERTOS: {$premios[5]} <br /><br /> 💰 4 ACERTOS: {$premios[4]} <br /><br /> ✅ 3 ACERTOS: {$premios[3]}</p>
-                 </div>";
 }
 ?>
 

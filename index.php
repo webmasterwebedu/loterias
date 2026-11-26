@@ -1,15 +1,20 @@
 <?php
 include 'config.php';
 
-// Função rápida para buscar o último concurso de qualquer tabela
-function getUltimo($pdo, $tabela) {
-    $stmt = $pdo->query("SELECT * FROM $tabela ORDER BY concurso DESC LIMIT 1");
-    return $stmt->fetch(PDO::FETCH_ASSOC);
+// Função rápida para buscar o último concurso de qualquer tabela permitida
+function getUltimo($pdo, $chave) {
+    $loterias = getLoteriasConfig();
+    if (!isset($loterias[$chave])) {
+        return null;
+    }
+    $tabela = $loterias[$chave]['tabela'];
+    $stmt = $pdo->query("SELECT concurso, data_sorteio, dezenas FROM `$tabela` ORDER BY concurso DESC LIMIT 1");
+    return $stmt->fetch() ?: null;
 }
 
-$loto = getUltimo($pdo, 'resultados_lotofacil');
-$mega = getUltimo($pdo, 'resultados_megasena');
-$quina = getUltimo($pdo, 'resultados_quina');
+$loto = getUltimo($pdo, 'lotofacil');
+$mega = getUltimo($pdo, 'megasena');
+$quina = getUltimo($pdo, 'quina');
 ?>
 
 <!DOCTYPE html>
@@ -66,27 +71,27 @@ $quina = getUltimo($pdo, 'resultados_quina');
     <div class="dashboard">
         <div class="card-home card-loto">
             <h3>🍀 Lotofácil</h3>
-            <p style="text-align:center; color:#666;">Concurso: <?php echo $loto['concurso']; ?></p>
+            <p style="text-align:center; color:#666;">Concurso: <?php echo $loto ? e($loto['concurso']) : 'Nenhum'; ?></p>
             <div class="dezenas">
-                <?php foreach(explode(',', $loto['dezenas']) as $d) echo "<div class='bola' style='background:#e8f0fe; color:#1a73e8;'>$d</div>"; ?>
+                <?php if ($loto && !empty($loto['dezenas'])) { foreach(explode(',', $loto['dezenas']) as $d) echo "<div class='bola' style='background:#e8f0fe; color:#1a73e8;'>" . e(trim($d)) . "</div>"; } ?>
             </div>
             <a href="conferir.php" class="btn-link">Simular Jogos</a>
         </div>
 
         <div class="card-home card-mega">
             <h3>💰 Mega-Sena</h3>
-            <p style="text-align:center; color:#666;">Concurso: <?php echo $mega['concurso']; ?></p>
+            <p style="text-align:center; color:#666;">Concurso: <?php echo $mega ? e($mega['concurso']) : 'Nenhum'; ?></p>
             <div class="dezenas">
-                <?php foreach(explode(',', $mega['dezenas']) as $d) echo "<div class='bola' style='background:#e6f4ea; color:#1e7e34;'>$d</div>"; ?>
+                <?php if ($mega && !empty($mega['dezenas'])) { foreach(explode(',', $mega['dezenas']) as $d) echo "<div class='bola' style='background:#e6f4ea; color:#1e7e34;'>" . e(trim($d)) . "</div>"; } ?>
             </div>
             <a href="conferir_mega.php" class="btn-link">Simular Jogos</a>
         </div>
 
         <div class="card-home card-quina">
             <h3>💜 Quina</h3>
-            <p style="text-align:center; color:#666;">Concurso: <?php echo $quina['concurso']; ?></p>
+            <p style="text-align:center; color:#666;">Concurso: <?php echo $quina ? e($quina['concurso']) : 'Nenhum'; ?></p>
             <div class="dezenas">
-                <?php foreach(explode(',', $quina['dezenas']) as $d) echo "<div class='bola' style='background:#f3e5f5; color:#7b1fa2;'>$d</div>"; ?>
+                <?php if ($quina && !empty($quina['dezenas'])) { foreach(explode(',', $quina['dezenas']) as $d) echo "<div class='bola' style='background:#f3e5f5; color:#7b1fa2;'>" . e(trim($d)) . "</div>"; } ?>
             </div>
             <a href="conferir_quina.php" class="btn-link">Simular Jogos</a>
         </div>
